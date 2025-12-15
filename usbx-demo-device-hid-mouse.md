@@ -288,6 +288,10 @@ Example minimal main (RTOS variant is already self-contained in the sample): see
 - Standalone timing:
   - Ensure `UX_PERIODIC_RATE == 1000` and that `ux_system_tasks_run()` is called frequently (e.g., every main loop iteration).
 
+##USB Device HID Enumeration:
+
+[[https://github.com/ayedm1/eclipse_usbx_examples/blob/c4c55bac24f178f6810329ec288c827ab6982a2f/media/usbx%20demo%20device%20hid%20enum.png|alt=octocat]]
+
 ## References
 - USBX repo overview: eclipse_usbx/README.md
 - HID class API: USBX device HID (`ux_device_class_hid.h`).
