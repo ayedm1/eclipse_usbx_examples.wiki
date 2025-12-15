@@ -298,5 +298,5 @@ The mouse demo does not require anything extra on the PC. You just need to plug 
 [[https://github.com/ayedm1/eclipse_usbx_examples/blob/c4c55bac24f178f6810329ec288c827ab6982a2f/media/usbx%20demo%20device%20hid%20enum.png|alt=octocat]]
 
 ## References
-- USBX repo overview: eclipse_usbx/README.md
-- HID class API: USBX device HID (`ux_device_class_hid.h`).
+- USBX code repository: https://github.com/eclipse-threadx/usbx/
+- USBX Documentation: https://github.com/eclipse-threadx/rtos-docs/blob/main/rtos-docs/usbx/overview-usbx.md
