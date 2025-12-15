@@ -15,15 +15,15 @@
 
 ## Build Prerequisites
 
-- ### Common:
+### Common:
   - Define `UX_DEVICE_SIDE_ONLY`.
   - Provide platform functions: `board_setup()` and `usb_device_dcd_initialize(void*)` (DCD/PHY clocks, GPIO, interrupts, VBUS, etc.).
   - Link against Eclipse ThreadX USBX device stack and the device controller driver for your MCU.
 
-- ### RTOS variant:
+### RTOS variant:
   - ThreadX kernel port for your MCU; call `tx_kernel_enter()` in `main()` and implement `tx_application_define()` to initialize USBX and start the HID thread.
 
-- ### Standalone variant:
+### Standalone variant:
   - Define `UX_STANDALONE`.
   - Set `UX_PERIODIC_RATE` to 1000 (1ms tick) in your configuration if not already.
   - In `main()`, run `ux_system_tasks_run()` repeatedly and call `ux_demo_device_hid_task()`.
@@ -160,7 +160,7 @@
     - `wMaxPacketSize = 8` bytes.
     - `bInterval = 8` → FS: 8 ms; HS: 2^(8−1) × 125 µs = 16 ms.
 
-<details><summary><b>USB Device descriptor framework</b></summary>
+<details><summary><b>USB Device descriptor framework (FS)</b></summary>
 
 ```c
 /* Device descriptor */
@@ -220,6 +220,78 @@
 ```
    </details>
 
+<details><summary><b>USB Device descriptor framework (HS)</b></summary>
+
+```c
+/* Device descriptor */
+0x12,             // bLength
+0x01,             // bDescriptorType (Device)
+0x00, 0x02,       // bcdUSB (2.00)
+0x00,             // bDeviceClass (interface-defined)
+0x00,             // bDeviceSubClass
+0x00,             // bDeviceProtocol
+0x40,             // bMaxPacketSize0 (64)
+0x0A, 0x09,       // idVendor  (0x090A)
+0x36, 0x40,       // idProduct (0x4036)
+0x00, 0x00,       // bcdDevice
+0x01,             // iManufacturer
+0x02,             // iProduct
+0x03,             // iSerialNumber
+0x01,             // bNumConfigurations
+
+/* Device Qualifier */
+0x0A,             // bLength
+0x06,             // bDescriptorType (Device Qualifier)
+0x00, 0x02,       // bcdUSB (2.00)
+0x00,             // bDeviceClass (interface-defined)
+0x00,             // bDeviceSubClass
+0x00,             // bDeviceProtocol
+0x40,             // bMaxPacketSize0 (64)
+0x01,             // bNumConfigurations
+0x00,             // bReserved
+
+/* HS Configuration */
+0x09,             // bLength
+0x02,             // bDescriptorType (Configuration)
+0x22, 0x00,       // wTotalLength (34)
+0x01,             // bNumInterfaces
+0x01,             // bConfigurationValue
+0x05,             // iConfiguration (sample HS index)
+0xC0,             // bmAttributes (self-powered)
+0x19,             // bMaxPower (100 mA)
+
+/* Interface */
+0x09,             // bLength
+0x04,             // bDescriptorType (Interface)
+0x00,             // bInterfaceNumber
+0x00,             // bAlternateSetting
+0x01,             // bNumEndpoints
+0x03,             // bInterfaceClass (HID)
+0x01,             // bInterfaceSubClass (Boot) if enabled
+0x02,             // bInterfaceProtocol (Mouse)
+0x06,             // iInterface
+
+/* HID */
+0x09,             // bLength
+0x21,             // bDescriptorType (HID)
+0x10, 0x01,       // bcdHID (1.10)
+0x21,             // bCountryCode (US)
+0x01,             // bNumDescriptors
+0x22,             // bReportDescriptorType
+/* wDescriptorLength (report size) inserted by build: LSB,MSB */
+0x00, 0x00,
+
+/* Endpoint (INT IN) */
+0x07,             // bLength
+0x05,             // bDescriptorType (Endpoint)
+0x81,             // bEndpointAddress (IN, EP1)
+0x03,             // bmAttributes (Interrupt)
+0x08, 0x00,       // wMaxPacketSize (8)
+0x08,             // bInterval (8)
+```
+
+</details>
+
 ## Initialization Flow (RTOS)
 - `board_setup()` → clocks, pins, cache, UART (optional), USB power.
 - `tx_kernel_enter()` → ThreadX start.
@@ -252,11 +324,36 @@ Notes:
 - The sample sets `ux_device_class_hid_parameter_report_id = UX_FALSE` (single report, no Report ID byte). If you enable report IDs, ensure buffers account for the extra ID prefix.
 - Keep callbacks non-blocking. For longer work, signal a worker thread/task (RTOS) or defer to your main loop (standalone).
 
-## Configuration Knobs
-- `UX_DEVICE_MEMORY_STACK_SIZE` (default 7*1024): adjust for enabled classes/endpoints in `ux_user.h`.
+## Demo configuration
+- `UX_DEVICE_MEMORY_STACK_SIZE` (default 7*1024).
 - `DEMO_HID_BOOT_DEVICE`: keep enabled for BIOS/UEFI compatibility.
 - `UX_DEMO_HID_MOUSE_CURSOR_MOVE` and `_N`: tune speed/pattern.
 - `UX_DEMO_MOUSE_ABSOLUTE`: switch to absolute XY; demo draws a rectangle.
+
+## Demo configuration optimization
+- To optimize your application, user can flow this defines config in `ux_user.h`
+
+```c
+#define UX_DEVICE_ENDPOINT_BUFFER_OWNER    1
+#define UX_DEVICE_CLASS_HID_ZERO_COPY
+
+#define UX_DEVICE_CLASS_HID_EVENT_BUFFER_LENGTH         8
+#define UX_DEVICE_CLASS_HID_MAX_EVENTS_QUEUE            2
+
+#define UX_DEVICE_ALTERNATE_SETTING_SUPPORT_DISABLE
+
+#define UX_DEVICE_INITIALIZE_FRAMEWORK_SCAN_DISABLE
+#define UX_MAX_DEVICE_ENDPOINTS                         1 /* Interrupt endpoint.  */
+#define UX_MAX_DEVICE_INTERFACES                        1 /* HID interface.  */
+
+#define UX_MAX_SLAVE_INTERFACES                         1
+#define UX_MAX_SLAVE_CLASS_DRIVER                       1
+
+#define UX_SLAVE_REQUEST_CONTROL_MAX_LENGTH             64 /* > 62 for descriptors enumeration.  */
+#define UX_SLAVE_REQUEST_DATA_MAX_LENGTH                8
+
+#define UX_NAME_REFERENCED_BY_POINTER
+```
 
 ## Expected Behavior
 - On connection to a PC, the device enumerates as “HID Mouse Demo”.
@@ -273,7 +370,6 @@ Notes:
 - Include ThreadX and USBX sources/ports for your Cortex-M core.
 - Add one of the demo sources to your application and ensure:
   - `UX_DEVICE_SIDE_ONLY` (and `UX_STANDALONE` for the standalone variant).
-  - `ux_user.h` enables HID device class.
   - Board layer implements `board_setup()` and `usb_device_dcd_initialize()`.
 
 Example minimal main (RTOS variant is already self-contained in the sample): see [demo_device_hid_mouse_rtos.c](https://github.com/ayedm1/eclipse_usbx_examples/blob/9d5fcb504ac511afcbc5346b6e8ff2ca5e20393c/demo_device_hid_mouse_rtos.c).
