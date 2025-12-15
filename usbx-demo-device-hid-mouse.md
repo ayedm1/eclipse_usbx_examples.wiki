@@ -288,6 +288,11 @@ Example minimal main (RTOS variant is already self-contained in the sample): see
 - Standalone timing:
   - Ensure `UX_PERIODIC_RATE == 1000` and that `ux_system_tasks_run()` is called frequently (e.g., every main loop iteration).
 
+## Running the Demo Application
+
+The mouse demo does not require anything extra on the PC. You just need to plug the HID device running the mouse demo to the PC and see the screen cursor moving.
+[[https://github.com/ayedm1/eclipse_usbx_examples/blob/d8261d1c4476ead208dacf02d6ce1d4200730eff/media/usbx%20demo%20device%20hid%20mouse.png|alt=octocat]]
+
 ## USB Device HID Enumeration:
 
 [[https://github.com/ayedm1/eclipse_usbx_examples/blob/c4c55bac24f178f6810329ec288c827ab6982a2f/media/usbx%20demo%20device%20hid%20enum.png|alt=octocat]]
